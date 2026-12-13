@@ -17,4 +17,4 @@ bash make PYTHONPATH=. python3 -c 'from ciei.tower504 import FanoTower504Game; g
 
 Dedication
 
-Dedicated to the memory of my grandfather, Mikhail Vasilyevich Goryunov (Горюнов Михаил Васильевич).
+To the memory of my grandpa — Mikhail Vasilyevich Goryunov, a mechanic with absolute pitch, my pedantic romantic, an archive of meaning.
