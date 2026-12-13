@@ -6,7 +6,7 @@ date-released: 2026-12-11
 authors:
   - alias: ma555ter
 license: MIT
-repository-code: "https://github.com{repo}"
+repository-code: "https://github.com/ma555ter/C-iE-i"
 identifiers:
   - type: doi
     value: 10.5281/zenodo.25083604
