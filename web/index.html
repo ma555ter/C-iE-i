@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>C!iE!i — Base-21 Fano-Octonion 3D Symmetry Tower</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #07090f; color: #e2e8f0; font-family: monospace; display: flex; height: 100vh; overflow: hidden; }
+    #wrap { flex: 1; position: relative; cursor: grab; }
+    canvas { width: 100%; height: 100%; display: block; }
+    #hud { position: absolute; top: 14px; left: 18px; pointer-events: none; }
+    #hud h1 { font-size: 15px; color: #38bdf8; }
+    #hud p { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+    #side { width: 320px; background: #0d121d; border-left: 1px solid #1e293b; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .box { background: #131b2b; border: 1px solid #233047; border-radius: 6px; padding: 10px; }
+    .box h2 { font-size: 11px; text-transform: uppercase; color: #7dd3fc; margin-bottom: 8px; }
+    .row { display: flex; gap: 5px; flex-wrap: wrap; }
+    button { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 11px; }
+    button.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: bold; }
+    button.ai { background: #7c3aed; border-color: #a78bfa; color: #fff; flex: 1; font-weight: bold; }
+    .st { display: flex; justify-content: space-between; font-size: 11px; margin: 3px 0; }
+    #log { flex: 1; font-size: 11px; color: #94a3b8; overflow-y: auto; max-height: 240px; }
+    .le span { color: #f472b6; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="hud"><h1>C!iE!i · FANO-OCTONION 3D SYMMETRY TOWER</h1><p>Drag: Rotate · Scroll: Zoom · Click Node: Select / Move</p></div>
+    <canvas id="c"></canvas>
+  </div>
+  <div id="side">
+    <div class="box">
+      <h2>Tower Scale (504 → 168 → 63 → 21)</h2>
+      <div class="row" id="modes">
+        <button data-m="21">21</button><button data-m="63">63</button>
+        <button data-m="168">168</button><button data-m="504" class="active">504</button>
+      </div>
+    </div>
+    <div class="box">
+      <h2>State &amp; AI Engine</h2>
+      <div class="st"><span>Active Turn:</span><strong id="turn" style="color:#38bdf8">White (Staccato)</strong></div>
+      <div class="st"><span>Ply:</span><strong id="ply">0</strong></div>
+      <div class="st"><span>Node / !i Horizon:</span><strong id="sel">—</strong></div>
+      <div class="row" style="margin-top:8px">
+        <button class="ai" id="aiBtn">AI Move (!i)</button><button id="rstBtn">Reset</button>
+      </div>
+    </div>
+    <div class="box" style="flex:1;display:flex;flex-direction:column;"><h2>M504 Transaction Log</h2><div id="log"></div></div>
+  </div>
+<script>
+const LINES = [[0,1,3],[1,2,4],[2,3,5],[3,4,6],[4,5,0],[5,6,1],[6,0,2]];
+const FLAGS = [], FMAP = new Map();
+LINES.forEach((pts, l) => pts.forEach(p => { FMAP.set(`${p},${l}`, FLAGS.length); FLAGS.push({p, l}); }));
+const ADJ = Array.from({length: 21}, () => []);
+FLAGS.forEach((fl, i) => {
+  LINES[fl.l].forEach(p2 => { if (p2 !== fl.p) ADJ[i].push({to: FMAP.get(`${p2},${fl.l}`), t: 'ray'}); });
+  LINES.forEach((pts, l2) => { if (l2 !== fl.l && pts.includes(fl.p)) ADJ[i].push({to: FMAP.get(`${fl.p},${l2}`), t: 'vortex'}); });
+  const cp = (fl.p + 3) % 7, cl = (fl.l + 4) % 7;
+  const tp = LINES[cl].includes(cp) ? cp : LINES[cl][0];
+  ADJ[i].push({to: FMAP.get(`${tp},${cl}`), t: 'inv_!i'});
+});
+class Tower {
+  constructor(m = 504) { this.reset(m); }
+  ref(id) { return (this.m - 1) - id; }
+  dec(id) { return { s: Math.floor(id / 168), l: Math.floor((id % 168) / 21), f: id % 21 }; }
+  enc(s, l, f) { return s * 168 + l * 21 + f; }
+  reset(m = 504) {
+    this.m = m; this.turn = 1; this.ply = 0; this.b = new Map();
+    [[0,'K',100],[1,'O',9],[3,'O',9],[5,'F',3],[7,'F',3],[10,'F',3],
+     [21,'O',9],[42,'F',3],[84,'O',9],[105,'F',3],[168,'O',9],[210,'F',3]].forEach(([id, k, v]) => {
+      if (id < m) { this.b.set(id, {o: 1, k, v}); const r = this.ref(id); if (r !== id) this.b.set(r, {o: -1, k, v}); }
+    });
+    this.nodes = Array.from({length: m}, (_, id) => {
+      const {s, l, f} = this.dec(id), {p, l: fl} = FLAGS[f];
+      const ang = s * 2.094395, orb = m === 504 ? 2.5 : 0;
+      const phi = (p / 7) * 6.283185 + fl * 0.3927, rad = 0.75 + 0.35 * (fl / 6);
+      return { id, x: orb * Math.cos(ang) + rad * Math.cos(phi), y: orb * Math.sin(ang) + rad * Math.sin(phi),
+               z: (l - (m / 21 - 1) / 2) * 0.55 + (m === 504 ? (s - 1) * 0.35 : 0), sx: 0, sy: 0, sc: 1 };
+    });
+  }
+  nbs(id) {
+    const {s, l, f} = this.dec(id), out = [];
+    ADJ[f].forEach(e => { const t = this.enc(s, l, e.to); if (t < this.m) out.push({to: t, t: e.t}); });
+    const maxL = this.m / 21;
+    if (maxL > 1) {
+      const gl = s * 8 + l;
+      [-1, 1].forEach(d => {
+        const nl = (gl + d + maxL) % maxL, nf = (gl + d < 0 || gl + d >= maxL) ? (20 - f) : f;
+        const t = this.enc(Math.floor(nl / 8), nl % 8, nf);
+        if (t < this.m && t !== id) out.push({to: t, t: 'spiral'});
+      });
+    }
+    if (this.m === 504) [1, 2].forEach(ds => out.push({to: this.enc((s + ds) % 3, l, f), t: 'triality'}));
+    const r = this.ref(id); if (r !== id) out.push({to: r, t: 'horizon_!i'});
+    return out;
+  }
+  moves(p = this.turn) {
+    const res = [];
+    this.b.forEach((pc, id) => { if (pc.o === p) this.nbs(id).forEach(nb => { const occ = this.b.get(nb.to); if (!occ || occ.o !== p) res.push({from: id, to: nb.to, t: nb.t}); }); });
+    return res;
+  }
+  step(from, to, t = 'move') {
+    const pc = this.b.get(from); if (!pc || pc.o !== this.turn) return null;
+    const cap = this.b.get(to) || null; this.b.delete(from); this.b.set(to, pc); this.ply++; this.turn *= -1;
+    return {ply: this.ply, from, to, t, pc, cap};
+  }
+  aiMove() {
+    const mv = this.moves(); if (!mv.length) return null;
+    mv.sort((a, b) => (this.b.has(b.to) ? 1 : 0) - (this.b.has(a.to) ? 1 : 0));
+    let best = mv[0], bestS = this.turn === 1 ? -1e9 : 1e9, c = (this.m - 1) / 2;
+    mv.slice(0, 28).forEach(m => {
+      const pf = this.b.get(m.from), pt = this.b.get(m.to); this.b.delete(m.from); this.b.set(m.to, pf);
+      let s = 0; this.b.forEach((pc, id) => s += pc.o * (pc.v + 0.35 * (1 - Math.abs(id - c) / Math.max(c, 1))));
+      s += (Math.random() - 0.5) * 0.05; this.b.set(m.from, pf); if (pt) this.b.set(m.to, pt); else this.b.delete(m.to);
+      if ((this.turn === 1 && s > bestS) || (this.turn === -1 && s < bestS)) { bestS = s; best = m; }
+    });
+    return best;
+  }
+}
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), g = new Tower(504);
+let rY = 0.55, rX = 0.35, zm = 115, drag = false, lx = 0, ly = 0, sel = null, tgts = new Map();
+const rsz = () => { cv.width = cv.parentElement.clientWidth; cv.height = cv.parentElement.clientHeight; };
+window.addEventListener('resize', rsz); rsz();
+cv.addEventListener('mousedown', e => { drag = true; lx = e.clientX; ly = e.clientY; });
+window.addEventListener('mouseup', () => drag = false);
+cv.addEventListener('mousemove', e => { if (drag) { rY += (e.clientX - lx) * 0.007; rX += (e.clientY - ly) * 0.007; lx = e.clientX; ly = e.clientY; } });
+cv.addEventListener('wheel', e => zm = Math.max(45, Math.min(260, zm - e.deltaY * 0.08)));
+function hud() {
+  const t = document.getElementById('turn'); t.textContent = g.turn === 1 ? 'White (Staccato)' : 'Black (Legato)'; t.style.color = g.turn === 1 ? '#38bdf8' : '#f43f5e';
+  document.getElementById('ply').textContent = g.ply; document.getElementById('sel').textContent = sel !== null ? `#${sel} ↔ #${g.ref(sel)}` : '—';
+}
+function log(r) {
+  if (!r) return; const d = document.createElement('div'); d.className = 'le';
+  d.innerHTML = `#${r.ply} [${r.pc.o === 1 ? 'W' : 'B'}-${r.pc.k}] ${r.from}→${r.to} <span>(${r.t})</span>${r.cap ? ' ⚔' : ''}`;
+  document.getElementById('log').prepend(d);
+}
+cv.addEventListener('click', e => {
+  const rc = cv.getBoundingClientRect(), mx = e.clientX - rc.left, my = e.clientY - rc.top;
+  let hit = null, md = 14;
+  g.nodes.forEach(n => { const d = Math.hypot(n.sx - mx, n.sy - my); if (d < md) { md = d; hit = n; } });
+  if (!hit) { sel = null; tgts.clear(); hud(); return; }
+  if (sel !== null && tgts.has(hit.id)) { log(g.step(sel, hit.id, tgts.get(hit.id))); sel = null; tgts.clear(); hud(); return; }
+  sel = hit.id; tgts.clear();
+  const pc = g.b.get(hit.id);
+  if (pc && pc.o === g.turn) g.moves().forEach(m => { if (m.from === hit.id) tgts.set(m.to, m.t); });
+  hud();
+});
+document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#modes button').forEach(x => x.classList.remove('active')); b.classList.add('active');
+  sel = null; tgts.clear(); document.getElementById('log').innerHTML = ''; g.reset(+b.dataset.m); hud();
+}));
+document.getElementById('aiBtn').addEventListener('click', () => { const m = g.aiMove(); if (m) { log(g.step(m.from, m.to, m.t)); sel = null; tgts.clear(); hud(); } });
+document.getElementById('rstBtn').addEventListener('click', () => { sel = null; tgts.clear(); document.getElementById('log').innerHTML = ''; g.reset(g.m); hud(); });
+function draw() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const cx = cv.width / 2, cy = cv.height / 2, cY = Math.cos(rY), sY = Math.sin(rY), cX = Math.cos(rX), sX = Math.sin(rX);
+  g.nodes.forEach(n => {
+    const x1 = n.x * cY - n.y * sY, y1 = n.x * sY + n.y * cY, y2 = y1 * cX - n.z * sX, z2 = y1 * sX + n.z * cX;
+    n.sc = 9 / (9 + y2); n.sx = cx + x1 * zm * n.sc; n.sy = cy - z2 * zm * n.sc;
+  });
+  if (sel !== null) {
+    const s = g.nodes[sel];
+tgts.forEach((mt, tid) => { const d = g.nodes[tid]; ctx.beginPath(); ctx.moveTo(s.sx, s.sy); ctx.lineTo(d.sx, d.sy); ctx.strokeStyle = mt === 'horizon_!i' ? 'rgba(232,121,249,0.85)' : 'rgba(34,197,94,0.65)'; ctx.lineWidth = mt === 'horizon_!i' ? 2 : 1.2; ctx.stroke(); });
+}
+[...g.nodes].sort((a, b) => a.sc - b.sc).forEach(n => {
+const pc = g.b.get(n.id), r = (pc ? 6.5 : 2.3) * n.sc;
+ctx.beginPath(); ctx.arc(n.sx, n.sy, Math.max(1.5, r), 0, 6.2832);
+ctx.fillStyle = n.id === sel ? '#facc15' : tgts.has(n.id) ? (tgts.get(n.id) === 'horizon_!i' ? '#e879f9' : '#22c55e') : pc ? (pc.o === 1 ? '#38bdf8' : '#f43f5e') : 'rgba(148,163,184,0.22)';
+ctx.fill();
+if (pc) { ctx.fillStyle = '#fff'; ctx.font = bold ${Math.max(8, Math.round(10 * n.sc))}px monospace; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pc.k, n.sx, n.sy); }
+});
+requestAnimationFrame(draw);
+}
+hud(); draw();
+
+
